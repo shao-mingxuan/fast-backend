@@ -57,17 +57,6 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Nexus Admin Backend", version="2.0.0", lifespan=lifespan)
 
-# CORS：允许配置的来源、所有 *.vercel.app 以及无 Origin 的请求
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_origin_regex=r"https?://[^/]+\.vercel\.app",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     query = request.url.query
@@ -98,6 +87,17 @@ async def persistence_middleware(request: Request, call_next):
         except Exception as exc:  # noqa: BLE001
             logger.error("[persistence] 请求后持久化失败：%s", exc)
     return response
+
+
+# CORS 最后注册，确保位于中间件最外层，让权限拒绝、异常等提前返回的响应也带上跨域头
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_origin_regex=r"https?://[^/]+\.vercel\.app",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(AuthError)
