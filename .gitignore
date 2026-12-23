@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.local
+.DS_Store
+.codeflicker
+s
+.neon
+node_modules/
+# Neon CLI 本地工具文件（FastAPI 运行与部署不需要）
+neon.ts
+package.json
+package-lock.json

@@ -1,0 +1,35 @@
+"""菜单数据"""
+
+
+def seed_menus() -> list:
+    return [
+        {"id": "1", "name": "仪表盘", "path": "/dashboard", "icon": "DashboardOutlined", "type": "menu", "parentId": None, "sort": 1, "visible": True},
+        {"id": "2", "name": "交易管理", "path": "/trade", "icon": "ShoppingCartOutlined", "type": "directory", "parentId": None, "sort": 2, "visible": True},
+        {"id": "3", "name": "订单管理", "path": "/trade/order", "icon": "OrderedListOutlined", "type": "menu", "parentId": "2", "sort": 1, "visible": True},
+        {"id": "4", "name": "物流管理", "path": "/trade/logistics", "icon": "CarOutlined", "type": "menu", "parentId": "2", "sort": 2, "visible": True},
+        {"id": "5", "name": "支付管理", "path": "/trade/payment", "icon": "PayCircleOutlined", "type": "menu", "parentId": "2", "sort": 3, "visible": True},
+        {"id": "6", "name": "退款售后", "path": "/trade/refund", "icon": "RollbackOutlined", "type": "menu", "parentId": "2", "sort": 4, "visible": True},
+        {"id": "7", "name": "商品管理", "path": "/product", "icon": "ShopOutlined", "type": "directory", "parentId": None, "sort": 3, "visible": True},
+        {"id": "8", "name": "商品列表", "path": "/product/list", "icon": "AppstoreOutlined", "type": "menu", "parentId": "7", "sort": 1, "visible": True},
+        {"id": "9", "name": "商品分类", "path": "/product/category", "icon": "TagsOutlined", "type": "menu", "parentId": "7", "sort": 2, "visible": True},
+        {"id": "10", "name": "会员管理", "path": "/member", "icon": "TeamOutlined", "type": "directory", "parentId": None, "sort": 4, "visible": True},
+        {"id": "11", "name": "会员列表", "path": "/member/list", "icon": "UserOutlined", "type": "menu", "parentId": "10", "sort": 1, "visible": True},
+        {"id": "12", "name": "会员等级", "path": "/member/level", "icon": "CrownOutlined", "type": "menu", "parentId": "10", "sort": 2, "visible": True},
+        {"id": "13", "name": "营销中心", "path": "/marketing", "icon": "GiftOutlined", "type": "directory", "parentId": None, "sort": 5, "visible": True},
+        {"id": "14", "name": "优惠券", "path": "/marketing/coupon", "icon": "TagOutlined", "type": "menu", "parentId": "13", "sort": 1, "visible": True},
+        {"id": "15", "name": "营销活动", "path": "/marketing/promotion", "icon": "ThunderboltOutlined", "type": "menu", "parentId": "13", "sort": 2, "visible": True},
+        {"id": "16", "name": "内容管理", "path": "/content", "icon": "FileTextOutlined", "type": "menu", "parentId": None, "sort": 6, "visible": True},
+        {"id": "17", "name": "用户管理", "path": "/user", "icon": "UserOutlined", "type": "directory", "parentId": None, "sort": 7, "visible": True},
+        {"id": "18", "name": "用户列表", "path": "/user/list", "icon": "TeamOutlined", "type": "menu", "parentId": "17", "sort": 1, "visible": True},
+        {"id": "19", "name": "个人中心", "path": "/user/profile", "icon": "ProfileOutlined", "type": "menu", "parentId": "17", "sort": 2, "visible": False},
+        {"id": "20", "name": "系统管理", "path": "/system", "icon": "SettingOutlined", "type": "directory", "parentId": None, "sort": 8, "visible": True},
+        {"id": "21", "name": "角色管理", "path": "/system/role", "icon": "SafetyOutlined", "type": "menu", "parentId": "20", "sort": 1, "visible": True},
+        {"id": "22", "name": "权限管理", "path": "/system/permission", "icon": "LockOutlined", "type": "menu", "parentId": "20", "sort": 2, "visible": True},
+        {"id": "23", "name": "字典管理", "path": "/system/dict", "icon": "BookOutlined", "type": "menu", "parentId": "20", "sort": 3, "visible": True},
+        {"id": "24", "name": "部门管理", "path": "/system/dept", "icon": "ApartmentOutlined", "type": "menu", "parentId": "20", "sort": 4, "visible": True},
+        {"id": "25", "name": "菜单管理", "path": "/system/menu", "icon": "MenuOutlined", "type": "menu", "parentId": "20", "sort": 5, "visible": True},
+        {"id": "26", "name": "日志管理", "path": "/log", "icon": "FileSearchOutlined", "type": "directory", "parentId": None, "sort": 9, "visible": True},
+        {"id": "27", "name": "操作日志", "path": "/log/operation", "icon": "AuditOutlined", "type": "menu", "parentId": "26", "sort": 1, "visible": True},
+        {"id": "28", "name": "登录日志", "path": "/log/login", "icon": "LoginOutlined", "type": "menu", "parentId": "26", "sort": 2, "visible": True},
+        {"id": "29", "name": "系统设置", "path": "/settings", "icon": "ToolOutlined", "type": "menu", "parentId": None, "sort": 10, "visible": True},
+    ]
