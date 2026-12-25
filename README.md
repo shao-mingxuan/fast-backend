@@ -218,6 +218,7 @@ cp .env.example .env     # 配置 DATABASE_URL 后可启用 Neon 持久化；不
 ## 冒烟测试
 
 - `tests/test_api_smoke.py`：通过 HTTP 校验健康检查、登录返回 token 与用户信息、未登录访问受保护接口返回业务码 401。
+- `tests/test_batch_automation.py`：调用上述脚本验证批量上传、重命名、全量附件/逐文件发送邮件全流程。
 - `tests/test_resource_smoke.py`：自动化批量操作验证——上传两个真实文件、批量前缀编号重命名、批量查找替换、单文件重命名、下载校验内容；批量发送带附件的模拟邮件并检索验证，结束后自动清理测试数据。
 
 ```bash
@@ -228,6 +229,26 @@ cp .env.example .env     # 配置 DATABASE_URL 后可启用 Neon 持久化；不
 SMOKE_BASE_URL=https://fast-backend-qy21.onrender.com .venv/bin/pytest tests
 # 可选：SMOKE_USERNAME / SMOKE_PASSWORD 覆盖默认账号 admin / admin
 ```
+
+## 批量上传并自动发送邮件脚本
+
+`scripts/batch_upload_email.py` 用 Python 串联完整自动化流程：登录后端 → 批量上传目录下文件 →（可选）前缀编号批量重命名 → 发送邮件（模拟发送，附件为已上传文件）。
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt   # 脚本依赖 httpx（已包含在测试依赖中）
+# 上传 reports 目录下全部文件，按 report_01.pdf 规则重命名后，作为附件发给两个收件人
+.venv/bin/python scripts/batch_upload_email.py \
+  --dir ./reports --to a@example.com,b@example.com \
+  --subject "月度报表" --content "附件为本月报表，请查收。" \
+  --prefix "report_"
+# 每个文件单独发一封邮件（主题自动追加文件名）
+.venv/bin/python scripts/batch_upload_email.py --dir ./reports --to a@example.com --per-file
+# 指定线上后端、只看 JSON 结果
+.venv/bin/python scripts/batch_upload_email.py --dir ./reports --to a@example.com \
+  --base-url https://fast-backend-qy21.onrender.com --json
+```
+
+可选参数：`--recursive`（递归子目录）、`--ext txt,pdf`（按扩展名过滤）、`--start/--padding`（重命名序号）、`--username/--password`、`--timeout`。
 
 ## 新增模块指引
 
