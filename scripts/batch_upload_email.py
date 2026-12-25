@@ -41,18 +41,26 @@ def login(client: httpx.Client, username: str, password: str) -> str:
     return data["token"]
 
 
-def collect_files(directory: Path, recursive: bool = False, exts: List[str] | None = None) -> List[Path]:
-    if not directory.is_dir():
-        raise RuntimeError(f"目录不存在：{directory}")
+def collect_files(
+    directories: List[Path], recursive: bool = False, exts: List[str] | None = None
+) -> List[Path]:
     pattern = "**/*" if recursive else "*"
     exts = [e.lower().lstrip(".") for e in (exts or []) if e.strip()]
-    files = []
-    for path in sorted(directory.glob(pattern)):
-        if not path.is_file():
-            continue
-        if exts and path.suffix.lower().lstrip(".") not in exts:
-            continue
-        files.append(path)
+    files: List[Path] = []
+    seen = set()
+    for directory in directories:
+        if not directory.is_dir():
+            raise RuntimeError(f"目录不存在：{directory}")
+        for path in sorted(directory.glob(pattern)):
+            if not path.is_file():
+                continue
+            if exts and path.suffix.lower().lstrip(".") not in exts:
+                continue
+            resolved = path.resolve()
+            if resolved in seen:
+                continue
+            seen.add(resolved)
+            files.append(path)
     return files
 
 
@@ -123,7 +131,7 @@ def parse_recipients(raw: str) -> List[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="批量上传文件并自动发送邮件（模拟发送）")
-    parser.add_argument("--dir", required=True, help="待上传文件所在目录")
+    parser.add_argument("--dir", required=True, nargs="+", help="待上传文件所在目录，可同时传多个目录")
     parser.add_argument("--to", required=True, help="收件人邮箱，多个用逗号分隔")
     parser.add_argument("--subject", default="批量文件自动发送", help="邮件主题（默认：批量文件自动发送）")
     parser.add_argument("--content", default="附件为自动上传的文件，请查收。", help="邮件正文")
@@ -146,11 +154,11 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
     if not recipients:
         raise RuntimeError("请通过 --to 指定至少一个收件人邮箱")
 
-    directory = Path(args.dir).expanduser().resolve()
+    directories = [Path(d).expanduser().resolve() for d in args.dir]
     exts = args.ext.split(",") if args.ext else []
-    paths = collect_files(directory, recursive=args.recursive, exts=exts)
+    paths = collect_files(directories, recursive=args.recursive, exts=exts)
     if not paths:
-        raise RuntimeError(f"目录 {directory} 下没有可上传的文件")
+        raise RuntimeError(f"目录 {'、'.join(str(d) for d in directories)} 下没有可上传的文件")
 
     base_url = args.base_url.rstrip("/")
     with httpx.Client(base_url=f"{base_url}/api", timeout=args.timeout) as client:
@@ -170,6 +178,7 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
 
     summary = {
         "baseUrl": base_url,
+        "directories": [str(d) for d in directories],
         "uploadedCount": len(uploaded),
         "uploadedFiles": [{"id": f["id"], "name": f["name"], "size": f["size"]} for f in uploaded],
         "renamed": bool(args.prefix),

@@ -248,7 +248,7 @@ SMOKE_BASE_URL=https://fast-backend-qy21.onrender.com .venv/bin/pytest tests
   --base-url https://fast-backend-qy21.onrender.com --json
 ```
 
-可选参数：`--recursive`（递归子目录）、`--ext txt,pdf`（按扩展名过滤）、`--start/--padding`（重命名序号）、`--username/--password`、`--timeout`。
+可选参数：`--dir` 可一次传多个目录（如 `--dir ./a ./b`）、`--recursive`（递归子目录）、`--ext txt,pdf`（按扩展名过滤）、`--start/--padding`（重命名序号）、`--username/--password`、`--timeout`。脚本会收集目录下全部文件，上传按每批 20 个文件分片提交，重命名与发邮件均一次性批量调用。
 
 ## 新增模块指引
 
