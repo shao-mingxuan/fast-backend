@@ -92,6 +92,14 @@ def seed_permissions() -> list:
         ("log:write", "日志操作"),
     ])
 
+    add("file:read", "文件查看", [
+        ("file:write", "文件管理"),
+    ])
+
+    add("email:read", "邮件查看", [
+        ("email:write", "邮件发送"),
+    ])
+
     permissions.append({"id": str(len(permissions) + 1), "code": "system:config", "name": "系统配置", "type": "menu", "parentId": None})
 
     return permissions

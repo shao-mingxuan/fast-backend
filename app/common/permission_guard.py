@@ -29,6 +29,8 @@ RESOURCE_PERMISSIONS: list[Tuple[str, Tuple[str, str]]] = [
     ("/api/customers", ("customer:read", "customer:write")),
     ("/api/users", ("user:read", "user:write")),
     ("/api/logs", ("log:read", "log:write")),
+    ("/api/files", ("file:read", "file:write")),
+    ("/api/emails", ("email:read", "email:write")),
 ]
 
 

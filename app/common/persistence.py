@@ -76,6 +76,8 @@ COLLECTIONS = [
     "articles",
     "operation_logs",
     "login_logs",
+    "files",
+    "emails",
 ]
 
 JSON_COLUMN_TYPE = JSON().with_variant(JSONB, "postgresql") if JSONB is not None else JSON()

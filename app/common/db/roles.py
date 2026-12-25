@@ -19,19 +19,19 @@ def seed_roles(permission_codes: list) -> list:
         {
             "id": "2", "name": "ops_manager", "label": "运营主管", "level": 2, "levelName": LEVEL_NAMES[2],
             "dataScope": "all", "description": "统筹订单、商品与营销运营", "userCount": 2, "status": "active",
-            "permissions": _pick(permission_codes, ("dashboard", "product", "order", "logistics", "payment", "refund", "member", "customer", "marketing", "coupon", "promotion")),
+            "permissions": _pick(permission_codes, ("dashboard", "product", "order", "logistics", "payment", "refund", "member", "customer", "marketing", "coupon", "promotion", "file", "email")),
             "createdAt": "2024-01-10",
         },
         {
             "id": "3", "name": "editor", "label": "编辑者", "level": 3, "levelName": LEVEL_NAMES[3],
             "dataScope": "department", "description": "可编辑内容与订单", "userCount": 18, "status": "active",
-            "permissions": ["dashboard:read", "user:read", "content:read", "content:write", "product:read", "order:read", "customer:read", "member:read"],
+            "permissions": ["dashboard:read", "user:read", "content:read", "content:write", "product:read", "order:read", "customer:read", "member:read", "file:read", "file:write"],
             "createdAt": "2024-02-01",
         },
         {
             "id": "4", "name": "viewer", "label": "查看者", "level": 4, "levelName": LEVEL_NAMES[4],
             "dataScope": "self", "description": "仅查看权限", "userCount": 42, "status": "active",
-            "permissions": ["dashboard:read", "user:read", "content:read", "order:read", "product:read", "customer:read", "member:read"],
+            "permissions": ["dashboard:read", "user:read", "content:read", "order:read", "product:read", "customer:read", "member:read", "file:read"],
             "createdAt": "2024-02-01",
         },
         {

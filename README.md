@@ -51,6 +51,8 @@
 | 模块 | 路由前缀 | 说明 |
 |------|----------|------|
 | 内容文章 | `/api/articles` | 文章 CRUD、状态管理 |
+| 文件管理 | `/api/files` | 多文件上传（multipart 字段名 `files`）、列表、下载、单文件重命名、批量重命名（`prefix` 前缀编号 / `replace` 查找替换）、删除；文件内容保存在 `UPLOAD_DIR`（默认 `fast-backend/uploads`，磁盘与元数据同步重命名） |
+| 邮件通知 | `/api/emails` | 模拟发送（`POST /send`，支持多收件人与附件，每个收件人生成一条记录）、记录列表/详情、删除；不接真实 SMTP |
 | 客户 CRM | `/api/customers` | 客户 CRUD（会员数据共用 `db.customers`） |
 | 日志 | `/api/logs` | 操作日志/登录日志查询与清空 |
 | 健康检查 | `/api/health` | 服务状态、时间与运行时长 |
@@ -121,7 +123,8 @@ fast-backend/
 ├── run.py                      # 启动入口（uvicorn，默认 3001 端口，自动加载 .env）
 ├── init_db.py                  # 数据库初始化/重置工具（--reset / --check）
 ├── .env.example                # 环境变量示例（DATABASE_URL 等）
-├── requirements.txt
+├── requirements.txt / requirements-dev.txt
+├── tests/                      # pytest 冒烟测试（API 基础 + 文件/邮件批量操作）
 └── app/
     ├── main.py                 # FastAPI 实例、CORS、异常处理、路由注册、权限守卫、持久化中间件、健康检查
     ├── common/
@@ -130,7 +133,7 @@ fast-backend/
     │   │   ├── orders.py / payments.py / shipments.py / refunds.py
     │   │   ├── products.py / product_categories.py / customers.py / member_levels.py
     │   │   ├── coupons.py / promotions.py / roles.py / permissions.py
-    │   │   └── users.py / menus.py / dicts.py / departments.py / logs.py / articles.py / settings.py / helpers.py
+    │   │   └── users.py / menus.py / dicts.py / departments.py / logs.py / articles.py / files.py / emails.py / settings.py / helpers.py
     │   ├── persistence.py      # Neon PostgreSQL / SQLite 持久化层（启动加载、种子写入、写请求增量同步）
     │   ├── business.py         # 跨模块联动：订单时间线、支付同步、退款创建/完成/恢复、库存/会员/优惠券联动
     │   ├── permission_guard.py # 接口读写权限码校验中间件逻辑
@@ -156,6 +159,8 @@ fast-backend/
         ├── coupons/            # 优惠券
         ├── promotions/         # 营销活动
         ├── articles/           # 内容文章
+        ├── files/              # 文件上传/下载/重命名（磁盘存储 + 元数据）
+        ├── emails/             # 邮件模拟发送记录
         ├── customers/          # 客户 CRM
         └── logs/               # 操作/登录日志
 ```
@@ -212,7 +217,8 @@ cp .env.example .env     # 配置 DATABASE_URL 后可启用 Neon 持久化；不
 
 ## 冒烟测试
 
-`tests/test_api_smoke.py` 通过 HTTP 校验健康检查、登录返回 token 与用户信息、未登录访问受保护接口返回业务码 401。
+- `tests/test_api_smoke.py`：通过 HTTP 校验健康检查、登录返回 token 与用户信息、未登录访问受保护接口返回业务码 401。
+- `tests/test_resource_smoke.py`：自动化批量操作验证——上传两个真实文件、批量前缀编号重命名、批量查找替换、单文件重命名、下载校验内容；批量发送带附件的模拟邮件并检索验证，结束后自动清理测试数据。
 
 ```bash
 .venv/bin/pip install -r requirements-dev.txt

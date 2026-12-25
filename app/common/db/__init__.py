@@ -7,7 +7,9 @@ from .articles import seed_articles
 from .coupons import seed_coupons
 from .customers import seed_customers
 from .departments import seed_departments
+from .emails import seed_emails
 from .dicts import seed_dicts
+from .files import seed_files
 from .logs import seed_login_logs, seed_operation_logs
 from .member_levels import seed_member_levels
 from .menus import seed_menus
@@ -47,6 +49,8 @@ class Database:
         self.coupons = seed_coupons()
         self.promotions = seed_promotions()
         self.articles = seed_articles()
+        self.files = seed_files()
+        self.emails = seed_emails()
 
         # ---------- 日志 / Token ----------
         self.operation_logs = seed_operation_logs()

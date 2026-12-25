@@ -13,3 +13,5 @@ neon.ts
 package.json
 package-lock.json
 .pytest_cache/
+# 上传文件存储目录
+uploads/

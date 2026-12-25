@@ -22,7 +22,9 @@ from app.modules.coupons.router import router as coupons_router
 from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.departments.router import router as departments_router
+from app.modules.emails.router import router as emails_router
 from app.modules.dicts.router import router as dicts_router
+from app.modules.files.router import router as files_router
 from app.modules.logistics.router import router as logistics_router
 from app.modules.logs.router import router as logs_router
 from app.modules.member_levels.router import router as member_levels_router
@@ -130,6 +132,8 @@ app.include_router(member_levels_router, prefix="/api/member-levels", tags=["mem
 app.include_router(coupons_router, prefix="/api/coupons", tags=["coupons"])
 app.include_router(promotions_router, prefix="/api/promotions", tags=["promotions"])
 app.include_router(settings_router, prefix="/api/settings", tags=["settings"])
+app.include_router(files_router, prefix="/api/files", tags=["files"])
+app.include_router(emails_router, prefix="/api/emails", tags=["emails"])
 
 
 # ========================
