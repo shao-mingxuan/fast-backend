@@ -210,6 +210,19 @@ cp .env.example .env     # 配置 DATABASE_URL 后可启用 Neon 持久化；不
 
 演示账号：`admin / admin`（超级管理员）、`editor01 / 123456`、`viewer01 / 123456`。
 
+## 冒烟测试
+
+`tests/test_api_smoke.py` 通过 HTTP 校验健康检查、登录返回 token 与用户信息、未登录访问受保护接口返回业务码 401。
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+# 需先启动本地后端（默认 http://localhost:3001）
+.venv/bin/pytest tests
+# 针对已部署后端执行
+SMOKE_BASE_URL=https://fast-backend-qy21.onrender.com .venv/bin/pytest tests
+# 可选：SMOKE_USERNAME / SMOKE_PASSWORD 覆盖默认账号 admin / admin
+```
+
 ## 新增模块指引
 
 1. 在 `app/modules/<module>/` 下创建 `__init__.py` 与 `router.py`，定义 `router = APIRouter()`。
