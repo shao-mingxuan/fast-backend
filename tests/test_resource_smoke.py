@@ -121,7 +121,8 @@ def test_email_batch_send_with_attachment(client):
 
         # 非法邮箱应被拒绝
         invalid = client.post("/emails/send", json={"to": "not-an-email", "subject": subject, "content": "x"})
-        assert invalid.json()["code"] == 400
+        assert invalid.status_code == 422
+        assert invalid.json()["code"] == 422
 
         send = client.post("/emails/send", json={
             "to": recipients,

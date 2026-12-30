@@ -78,6 +78,8 @@ COLLECTIONS = [
     "login_logs",
     "files",
     "emails",
+    "auth_session_versions",
+    "email_idempotency",
 ]
 
 JSON_COLUMN_TYPE = JSON().with_variant(JSONB, "postgresql") if JSONB is not None else JSON()
@@ -153,15 +155,16 @@ class PersistenceManager:
             for attempt in range(1, 4):
                 try:
                     self._sync_with_database(reset=reset)
+                    self._hashes = {name: _hash_payload(getattr(db, name, None)) for name in COLLECTIONS}
                     self.enabled = True
                     self.initialized = True
                     logger.info("[persistence] 数据库已连接：%s", self.safe_url)
                     return
                 except Exception as exc:  # noqa: BLE001
                     last_error = exc
-                    logger.warning("[persistence] 数据库连接失败（第 %s/3 次）：%s", attempt, exc)
+                    logger.warning("[persistence] 数据库连接失败（第 %s/3 次）：%s", attempt, type(exc).__name__)
                     time.sleep(attempt * 1.5)
-            raise RuntimeError(f"数据库初始化失败，请检查 DATABASE_URL：{last_error}")
+            raise RuntimeError("数据库初始化失败，请检查数据库配置和网络") from last_error
 
     def _sync_with_database(self, reset: bool = False) -> None:
         assert self.engine is not None
@@ -213,16 +216,10 @@ class PersistenceManager:
             if not changed:
                 return 0
 
-            try:
-                with self.engine.begin() as conn:
-                    saved = self._save_collections(conn, changed, digests=digests)
-                for name in changed:
-                    self._hashes[name] = digests[name]
-                return saved
-            except Exception as exc:  # noqa: BLE001
-                # 写库失败不回滚内存数据，保留脏标记等待下一次请求重试
-                logger.error("[persistence] 写入数据库失败：%s", exc)
-                return 0
+            with self.engine.begin() as conn:
+                saved = self._save_collections(conn, changed, digests=digests)
+            self._hashes.update(digests)
+            return saved
 
     def _save_collections(self, conn, names: list, force: bool = False, digests: Optional[Dict[str, str]] = None) -> int:
         saved = 0
@@ -230,10 +227,6 @@ class PersistenceManager:
             payload = getattr(db, name, None)
             json_value = _to_json_value(payload)
             self._upsert(conn, name, json_value)
-            if digests and name in digests:
-                self._hashes[name] = digests[name]
-            else:
-                self._hashes[name] = _hash_payload(payload)
             saved += 1
         return saved
 

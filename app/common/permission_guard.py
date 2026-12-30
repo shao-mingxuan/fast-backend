@@ -5,7 +5,7 @@ admin 角色放行全部接口；未登录请求仍交由接口自身的 auth_re
 
 from typing import Optional, Tuple
 
-from app.common.db import db
+from app.common.deps import AuthError, get_active_user
 from app.common.utils import get_user_permissions, verify_token
 
 # 资源前缀 -> (只读权限码, 写入权限码)
@@ -78,8 +78,11 @@ def check_permission(method: str, path: str, authorization: Optional[str]) -> Op
     if not payload:
         return None
 
-    user = next((u for u in db.users if u["id"] == str(payload.get("userId"))), None)
-    role = user["role"] if user else payload.get("role")
+    try:
+        user = get_active_user(payload)
+    except AuthError as exc:
+        return exc.message
+    role = user.get("role")
     if role == "admin":
         return None
     permissions = get_user_permissions(role) if role else []

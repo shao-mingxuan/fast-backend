@@ -1,6 +1,6 @@
 # Nexus Admin Backend · 后端
 
-电商中台后端服务，基于 FastAPI 实现，为前端提供认证、商品、交易、物流、支付、退款、会员、营销、系统管理等全套业务接口。当前数据存储为**内存数据库**（进程重启后重新生成演示数据），便于本地演示与联调。
+电商中台后端服务，基于 FastAPI 实现，为前端提供认证、商品、交易、物流、支付、退款、会员、营销、系统管理等全套业务接口。当前采用**内存工作集 + 数据库集合快照**：配置 `DATABASE_URL` 后持久化到 PostgreSQL 或 SQLite，显式开发模式未配置数据库时仅使用内存。当前仅支持单进程、单实例。
 
 ## 技术栈
 
@@ -8,7 +8,7 @@
 |------|------|
 | Web 框架 | FastAPI + Uvicorn |
 | 认证 | PyJWT（HS256）+ bcrypt |
-| 数据存储 | Python 内存数据库（`app/common/db.py`） |
+| 数据存储 | 内存工作集（`app/common/db/`）+ SQLAlchemy 集合快照持久化 |
 | 接口风格 | RESTful，统一响应体 `{ code, success, data, message }` |
 
 ## 业务板块与接口
@@ -169,8 +169,8 @@ fast-backend/
 
 - **认证**：除登录、刷新、健康检查外，接口均通过 `Depends(auth_required)` 校验 `Authorization: Bearer <token>`。
 - **Token**：JWT HS256，有效期 2 小时；refreshToken 有效期 7 天，刷新时轮换。
-- **响应格式**：`{ code: 200, success: true, data, message }`；业务错误同样返回 HTTP 200，由 `code`/`success` 标识（`AuthError` 由全局异常处理器统一转换）。
-- **分页**：查询参数 `current`、`pageSize`，返回 `{ list, total, current, pageSize }`；多数列表接口支持模糊筛选参数。
+- **响应格式**：`{ code: 200, success: true, data, message }`；既有业务错误和认证错误保持 HTTP 200 + 业务码。输入校验使用 HTTP 422；请求过大使用 413；持久化失败返回 503 并撤销内存与可补偿的文件操作。
+- **分页**：查询参数 `current`、`pageSize` 必须为正整数，每页最多 200，返回 `{ list, total, current, pageSize }`；名称等字符串支持模糊筛选，`status/role/ext` 使用精确匹配。
 - **操作日志**：`add_operation_log()` 写入 `db.operation_logs`，记录操作人、模块、动作、详情与时间。
 - **数据存储**：配置 `DATABASE_URL` 后使用 Neon PostgreSQL 持久化（表 `app_state(collection, payload JSONB, updated_at)`：启动时加载到内存集合，写请求完成后仅增量写回发生变化的集合）；未配置 `DATABASE_URL` 时自动退回纯内存模式（重启重置为种子数据）。
 
@@ -181,7 +181,7 @@ fast-backend/
 1. 在 Neon 控制台 **Connect** 页面复制连接串（也可使用 Neon CLI 的 `neon init` / `neon deploy` 初始化项目后获取）。已登录并 link 项目后，也可在 `fast-backend` 目录执行 `neon connection-string production --pooled` 直接获取连接池连接串。
 2. 在 `fast-backend` 目录创建 `.env`（可复制 `.env.example`）：
    ```bash
-   cp .env.example .env
+   cp -n .env.example .env
    # 编辑 .env，填入 DATABASE_URL
    ```
    Serverless 后端建议使用带 `-pooler` 的连接池连接串。
@@ -206,8 +206,8 @@ fast-backend/
 cd fast-backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env     # 配置 DATABASE_URL 后可启用 Neon 持久化；不配置则使用内存模式
-.venv/bin/python run.py
+cp -n .env.example .env     # 配置 DATABASE_URL 后可启用 Neon 持久化；不配置则使用内存模式
+APP_ENV=development .venv/bin/python run.py
 # 默认 http://localhost:3001，健康检查 GET /api/health
 # 可选环境变量：DATABASE_URL、PORT（默认 3001）、RELOAD=1（热重载）、CORS_ORIGIN（默认 http://localhost:3000）、JWT_SECRET
 # 本地无 Neon 时可用 SQLite 验证持久化：DATABASE_URL=sqlite:////tmp/nexus_admin.db .venv/bin/python run.py
@@ -257,3 +257,26 @@ SMOKE_BASE_URL=https://fast-backend-qy21.onrender.com .venv/bin/pytest tests
 3. 在 `app/main.py` 中 `include_router(xxx_router, prefix="/api/xxx", tags=["xxx"])`。
 4. 需要跨模块联动时复用 `app/common/business.py` 中的时间线、支付与退款辅助函数，并调用 `add_operation_log()` 记录审计日志。
 5. 接口沿用 `success()` / `fail()` 统一响应，写操作返回明确的中文 `message`。
+
+## 可靠性与资源分析改造
+
+- 启动默认按生产模式检查：`JWT_SECRET` 至少 32 字节且不能是默认值，必须配置数据库；本地明确设置 `APP_ENV=development` 可使用随机进程密钥及内存模式。开发随机密钥重启后失效，生产请使用稳定的独立密钥。不要覆盖已有 `.env`。
+- JWT 检查实时用户存在、启用状态与会话版本。刷新令牌校验期限并单次轮换；登出、删除账号、禁用、修改身份或密码会撤销会话。会话版本写入数据库，refresh 记录仍在内存，服务重启需重新登录。
+- 当前只支持单进程、单实例；`WEB_CONCURRENCY` 必须为 1，也不要在启动命令追加多个 workers。请求体在数据锁外有界接收，超时返回 408；普通请求最大 1MB；上传每请求最多 20 文件、单文件 20MB、完整 multipart 最大 100MB。
+- 文件/邮件参数有长度和数量限制。邮件继续模拟发送；详情的 `attachmentAvailability` 区分 `available/deleted/missing`，保留发送时附件快照。发送可携带 `Idempotency-Key`，同用户同键同内容重放原响应，内容不同返回 409；没有键则允许再次发送。幂等登记随数据库保存。
+- 写请求在数据库事务提交后才成功返回；可捕获失败时回滚内存、上传、改名与删除。文件补偿不覆盖强杀/断电场景；删除成功后残留备份清理失败会记日志，不回滚已提交的数据。
+- `UPLOAD_DIR` 必须部署到真正的持久磁盘，默认本地目录不具备云持久化保证，Render 临时磁盘可能在重启/部署后丢失文件。数据库只保存元数据。对象存储和关系型业务表迁移尚未接入。
+- `GET /api/health` 是存活检查；`GET /api/health/ready` 检查数据库及上传目录可写，失败返回 503。自定义请求日志记录 requestId、路径、HTTP/业务状态、耗时，不记录查询串或请求正文；响应带 `X-Request-ID`。业务日志默认保留 5000 条，可用 `LOG_RETENTION_LIMIT` 调整。
+- `GET /api/resource-analytics?days=7|30|90` 返回文件大小/类型、每日上传与模拟邮件数量、收件人排名、缺失文件与附件、无效日期。需要同时具有 `file:read` 和 `email:read`，admin 放行。按当前保留记录创建日期统计，删除记录不计入历史累计；未采集任务耗时/成功率，不提供虚构指标。简单汇总使用 Python 标准库，原 Pandas/Matplotlib 离线脚本保留为可选工具。
+- `PUT /api/users/{id}/password` 是显式密码重置接口，需要管理员或用户写权限，重置后撤销会话；普通用户更新不允许注入 `id/password/sessionVersion` 等字段。新用户初始密码仍为演示用 `123456`，真实部署前应修改演示账号密码。
+
+### 备份与本地恢复演练
+
+```bash
+.venv/bin/python scripts/backup_db.py backup /absolute/private/backup.json
+# 恢复会覆盖集合；先停止服务并保留当前备份，然后明确确认
+.venv/bin/python scripts/backup_db.py restore /absolute/private/backup.json --confirm-restore
+.venv/bin/python -m pytest tests/unit tests/test_analytics.py -q
+```
+
+备份含敏感业务数据，以 0600 权限独占创建，已有文件不会覆盖；恢复验证格式、集合完整性和 SHA-256 校验和。此工具只备份数据库，上传目录需单独备份并一起恢复；本次恢复测试仅使用临时 SQLite，不操作线上数据库。

@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from app.common import business, permission_guard, utils
+from app.common import business, deps, permission_guard, utils
 
 
 # ---------- 权限推导 ----------
@@ -42,7 +42,15 @@ def test_check_permission_skips_options_and_unauthenticated():
     assert permission_guard.check_permission("GET", "/api/orders", "Bearer invalid") is None
 
 
-def test_check_permission_admin_allowed_viewer_denied_on_write():
+def test_check_permission_admin_allowed_viewer_denied_on_write(monkeypatch):
+    fake = types.SimpleNamespace(
+        users=[{"id": "1", "username": "admin", "role": "admin", "status": "active"},
+               {"id": "3", "username": "viewer01", "role": "viewer", "status": "active"}],
+        roles=[{"name": "viewer", "permissions": ["order:read"]}],
+        permissions=[{"code": "order:read"}, {"code": "order:write"}],
+    )
+    monkeypatch.setattr(deps, "db", fake)
+    monkeypatch.setattr(utils, "db", fake)
     admin_token = utils.generate_token({"id": "1", "username": "admin", "role": "admin"})
     viewer_token = utils.generate_token({"id": "3", "username": "viewer01", "role": "viewer"})
 

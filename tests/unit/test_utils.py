@@ -1,6 +1,10 @@
 """app/common/utils.py 单元测试：统一响应、分页、树构建、JWT、权限读取"""
 
+from datetime import datetime, timedelta, timezone
+
+import jwt
 import pytest
+from fastapi import HTTPException
 
 from app.common import utils
 from app.common.db import db
@@ -64,6 +68,31 @@ def test_paginate_does_not_mutate_source_list():
     assert SAMPLE_ITEMS == original
 
 
+# ---------- 分页参数与枚举校验 ----------
+
+@pytest.mark.parametrize("name,value", [(name, value) for name in ("current", "pageSize")
+    for value in (0, -1, "0", "-1", "bad", "1.2", "1_0", 1.5, None, True, [], {})])
+def test_paginate_rejects_invalid_parameters_with_422(name, value):
+    with pytest.raises(HTTPException) as exc:
+        utils.paginate(SAMPLE_ITEMS, **{name: value})
+    assert exc.value.status_code == 422
+
+
+def test_paginate_page_size_maximum_keeps_analytics_compatible():
+    assert utils.paginate(SAMPLE_ITEMS, pageSize="200")["pageSize"] == 200
+    with pytest.raises(HTTPException) as exc:
+        utils.paginate(SAMPLE_ITEMS, pageSize=201)
+    assert exc.value.status_code == 422
+
+
+@pytest.mark.parametrize("field,value,other", [("status", "active", "inactive"),
+                                               ("role", "admin", "superadmin"),
+                                               ("ext", "xls", "xlsx")])
+def test_paginate_enum_filters_are_exact(field, value, other):
+    items = [{"id": "1", field: value}, {"id": "2", field: other}]
+    assert [item["id"] for item in utils.paginate(items, **{field: value})["list"]] == ["1"]
+
+
 # ---------- 树构建 ----------
 
 def test_build_dept_tree_nested_sorted_and_leaf_children_empty():
@@ -106,9 +135,11 @@ def test_generate_and_verify_token_roundtrip():
     assert utils.verify_token("not-a-valid-token") is None
 
 
-def test_expired_token_is_rejected(monkeypatch):
-    monkeypatch.setattr(utils, "JWT_EXPIRES_IN_SECONDS", -1)
-    token = utils.generate_token({"id": "1", "username": "admin", "role": "admin"})
+def test_expired_token_is_rejected():
+    now = datetime.now(timezone.utc)
+    token = jwt.encode({"userId": "1", "username": "admin", "role": "admin",
+                        "iat": now - timedelta(seconds=10), "exp": now - timedelta(seconds=1)},
+                       utils.JWT_SECRET, algorithm=utils.JWT_ALGORITHM)
     assert utils.verify_token(token) is None
 
 

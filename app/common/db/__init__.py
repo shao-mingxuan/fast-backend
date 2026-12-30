@@ -51,11 +51,13 @@ class Database:
         self.articles = seed_articles()
         self.files = seed_files()
         self.emails = seed_emails()
+        self.email_idempotency = {}
 
         # ---------- 日志 / Token ----------
         self.operation_logs = seed_operation_logs()
         self.login_logs = seed_login_logs()
         self.refresh_tokens = {}
+        self.auth_session_versions = {}
 
 
 db = Database()
